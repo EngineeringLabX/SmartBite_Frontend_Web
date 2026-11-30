@@ -1,7 +1,7 @@
 import { useAuth } from '@smartbite/auth'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { homeFor } from '../../utils/guards'
+import { DEFAULT_LANDING } from '../../utils/guards'
 import { authErrorMessage, safeRedirect } from '../../utils/redirect'
 
 export const Route = createFileRoute('/auth/callback')({
@@ -29,9 +29,10 @@ function AuthCallback() {
 
     const finish = async () => {
       try {
-        const { user, returnTo } = await completeSignIn()
+        const { returnTo } = await completeSignIn()
         await router.invalidate()
-        await router.navigate({ href: safeRedirect(returnTo, homeFor(user)), replace: true })
+        // replace: true so Back does not return to this one-shot callback URL.
+        await router.navigate({ href: safeRedirect(returnTo, DEFAULT_LANDING), replace: true })
       } catch (err) {
         setError(authErrorMessage(err))
       }

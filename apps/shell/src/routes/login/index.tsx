@@ -2,7 +2,7 @@ import { isMockAuth, useAuth } from '@smartbite/auth'
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { authErrorMessage, safeRedirect, validateRedirectSearch } from '../../utils/redirect'
-import { homeFor } from '../../utils/guards'
+import { DEFAULT_LANDING } from '../../utils/guards'
 import { BrandPanel } from './-components/BrandPanel'
 import { GitHubIcon, GoogleIcon, LogoMark } from './-components/icons'
 import styles from './login.module.css'
@@ -10,9 +10,8 @@ import styles from './login.module.css'
 export const Route = createFileRoute('/login/')({
   validateSearch: validateRedirectSearch,
   beforeLoad: ({ context, search }) => {
-    const user = context.auth.getUser()
-    if (user) {
-      throw redirect({ href: safeRedirect(search.redirect, homeFor(user)) })
+    if (context.auth.getUser()) {
+      throw redirect({ href: safeRedirect(search.redirect, DEFAULT_LANDING) })
     }
   },
   component: Login,
@@ -44,8 +43,7 @@ function Login() {
 
       if (isMockAuth) {
         await router.invalidate()
-        const user = router.options.context.auth.getUser()
-        await router.navigate({ href: safeRedirect(redirectTo, user ? homeFor(user) : '/') })
+        await router.navigate({ href: safeRedirect(redirectTo, DEFAULT_LANDING) })
       }
     } catch (err) {
       setError(authErrorMessage(err))

@@ -25,7 +25,19 @@ const ROLE_PRECEDENCE = [
   'Consumer',
 ] as const satisfies readonly UserRole[]
 
-/** The page this user should land on. Falls back to the public home page. */
+/**
+ * Where a user lands after signing in, when they were not already heading somewhere specific.
+ *
+ * Deliberately the public home page rather than the user's own portal: signing in should not
+ * teleport someone into the admin or vendor area. A deep link still wins — someone who clicked
+ * /admin while signed out is returned to /admin, via the ?redirect= parameter.
+ */
+export const DEFAULT_LANDING = '/'
+
+/**
+ * The portal a user belongs in, used when they reach a route their roles do not allow.
+ * Not used for the post-sign-in landing — see DEFAULT_LANDING.
+ */
 export function homeFor(user: AuthUser): string {
   const role = ROLE_PRECEDENCE.find((candidate) => user.roles.includes(candidate))
   return role ? HOME_BY_ROLE[role] : '/'
