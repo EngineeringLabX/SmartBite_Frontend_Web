@@ -17,6 +17,7 @@ import { Route as VendorRouteRouteImport } from './routes/vendor/route'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuthenticatedRouteRouteImport } from './routes/_app/_authenticated/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as DeliveryIndexRouteImport } from './routes/delivery/index'
 import { Route as KitchenIndexRouteImport } from './routes/kitchen/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
@@ -66,6 +67,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DeliveryIndexRoute = DeliveryIndexRouteImport.update({
   id: '/',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/delivery': typeof DeliveryRouteRouteWithChildren
   '/kitchen': typeof KitchenRouteRouteWithChildren
   '/vendor': typeof VendorRouteRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/admin/': typeof AdminIndexRoute
   '/delivery/': typeof DeliveryIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/admin': typeof AdminIndexRoute
   '/delivery': typeof DeliveryIndexRoute
   '/kitchen': typeof KitchenIndexRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/kitchen': typeof KitchenRouteRouteWithChildren
   '/vendor': typeof VendorRouteRouteWithChildren
   '/_app/_authenticated': typeof AppAuthenticatedRouteRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/_app/': typeof AppIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/delivery/': typeof DeliveryIndexRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/delivery'
     | '/kitchen'
     | '/vendor'
+    | '/auth/callback'
     | '/admin/'
     | '/delivery/'
     | '/kitchen/'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth/callback'
     | '/admin'
     | '/delivery'
     | '/kitchen'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/kitchen'
     | '/vendor'
     | '/_app/_authenticated'
+    | '/auth/callback'
     | '/_app/'
     | '/admin/'
     | '/delivery/'
@@ -245,6 +257,7 @@ export interface RootRouteChildren {
   DeliveryRouteRoute: typeof DeliveryRouteRouteWithChildren
   KitchenRouteRoute: typeof KitchenRouteRouteWithChildren
   VendorRouteRoute: typeof VendorRouteRouteWithChildren
+  AuthCallbackRoute: typeof AuthCallbackRoute
   LoginIndexRoute: typeof LoginIndexRoute
 }
 
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/delivery/': {
       id: '/delivery/'
@@ -479,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeliveryRouteRoute: DeliveryRouteRouteWithChildren,
   KitchenRouteRoute: KitchenRouteRouteWithChildren,
   VendorRouteRoute: VendorRouteRouteWithChildren,
+  AuthCallbackRoute: AuthCallbackRoute,
   LoginIndexRoute: LoginIndexRoute,
 }
 export const routeTree = rootRouteImport

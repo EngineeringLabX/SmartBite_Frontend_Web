@@ -11,12 +11,12 @@ const navLink = {
 
 /** Light page chrome for the wellness profile: header, content area and footer */
 export function WellnessShell({ children }: { children: ReactNode }) {
-  const { user, hasRole, logout } = useAuth()
+  const { user, hasRole, signOut } = useAuth()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const signOut = async () => {
-    await logout()
+  const onSignOut = async () => {
+    await signOut()
     // Re-run route guards so this protected page redirects away
     await router.invalidate()
   }
@@ -97,7 +97,7 @@ export function WellnessShell({ children }: { children: ReactNode }) {
               >
                 <span className={styles.accountText}>
                   <strong>{user?.name}</strong>
-                  <small>{user?.role}</small>
+                  <small>{user?.roles.join(' · ')}</small>
                 </span>
                 <span className={styles.avatar}>
                   <Icon name="person" size={18} />
@@ -106,7 +106,7 @@ export function WellnessShell({ children }: { children: ReactNode }) {
               </button>
               {menuOpen && (
                 <div className={styles.accountMenu}>
-                  <button type="button" onClick={signOut}>
+                  <button type="button" onClick={onSignOut}>
                     <Icon name="logout" size={18} />
                     Sign out
                   </button>

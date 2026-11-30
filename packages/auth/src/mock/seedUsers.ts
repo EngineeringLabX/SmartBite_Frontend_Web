@@ -1,11 +1,45 @@
-import type { RegisterInput } from '../types'
+import type { AuthUser } from '@smartbite/types'
 
-// Demo accounts created the first time the mock "database" is used.
-// Test-only credentials for local development — never use real passwords here.
-export const SEED_USERS: RegisterInput[] = [
-  { name: 'Demo Consumer', email: 'consumer@smartbite.test', password: 'SmartBite#2026', role: 'Consumer' },
-  { name: 'Demo Restaurant', email: 'restaurant@smartbite.test', password: 'SmartBite#2026', role: 'Restaurant' },
-  { name: 'Demo Home-Chef', email: 'chef@smartbite.test', password: 'SmartBite#2026', role: 'Home-Chef' },
-  { name: 'Demo Rider', email: 'rider@smartbite.test', password: 'SmartBite#2026', role: 'Delivery Partner' },
-  { name: 'Demo Admin', email: 'admin@smartbite.test', password: 'SmartBite#2026', role: 'Platform Admin' },
+/**
+ * Demo accounts for offline UI work (VITE_AUTH_MODE=mock) and the dev user switcher.
+ *
+ * There are no passwords here any more. The real backend never lets this app see a password, so the
+ * mock does not pretend to check one — picking an account signs you straight in.
+ */
+export const SEED_USERS: AuthUser[] = [
+  {
+    id: '1',
+    subjectId: 'mock-consumer',
+    name: 'Demo Consumer',
+    email: 'consumer@smartbite.test',
+    roles: ['Consumer'],
+  },
+  {
+    id: '2',
+    subjectId: 'mock-restaurant',
+    name: 'Demo Restaurant',
+    email: 'restaurant@smartbite.test',
+    roles: ['Restaurant', 'Consumer'],
+  },
+  {
+    id: '3',
+    subjectId: 'mock-chef',
+    name: 'Demo Home-Chef',
+    email: 'chef@smartbite.test',
+    roles: ['Home-Chef', 'Consumer'],
+  },
+  {
+    id: '4',
+    subjectId: 'mock-rider',
+    name: 'Demo Rider',
+    email: 'rider@smartbite.test',
+    roles: ['Delivery Partner'],
+  },
+  {
+    id: '5',
+    subjectId: 'mock-admin',
+    name: 'Demo Admin',
+    email: 'admin@smartbite.test',
+    roles: ['Platform Admin', 'SecurityAdmin', 'Consumer'],
+  },
 ]

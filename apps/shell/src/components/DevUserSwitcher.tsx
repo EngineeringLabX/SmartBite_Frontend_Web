@@ -1,41 +1,41 @@
 import { DEMO_ACCOUNTS, useAuth } from '@smartbite/auth'
 import { useRouter } from '@tanstack/react-router'
 import type { ChangeEvent } from 'react'
-import { HOME_BY_ROLE } from '../utils/guards'
+import { homeFor } from '../utils/guards'
 import styles from './DevUserSwitcher.module.css'
 
 /**
- * DEV ONLY — one-click sign-in as any demo account, to test each portal without typing credentials.
- * It goes through the normal login, so route guards and roles behave exactly as for a real user.
- * Rendered only when import.meta.env.DEV (see __root.tsx), so it never ships to production.
+ * DEV + MOCK ONLY — one-click sign-in as any demo account, to test each portal without a backend.
+ *
+ * Rendered only when import.meta.env.DEV AND VITE_AUTH_MODE=mock (see __root.tsx), so it cannot
+ * reach production and cannot be used against a real identity provider: there are no passwords to
+ * replay, because sign-in happens on the provider's own page.
  */
 export function DevUserSwitcher() {
-  const { user, login, logout } = useAuth()
+  const { user, signIn, signOut } = useAuth()
   const router = useRouter()
 
   const switchUser = async (e: ChangeEvent<HTMLSelectElement>) => {
     const account = DEMO_ACCOUNTS.find((a) => a.email === e.target.value)
     if (!account) {
-      await logout()
+      await signOut()
       await router.invalidate()
       return
     }
-    const signedIn = await login({ email: account.email, password: account.password, remember: true })
-    await router.invalidate()
-    await router.navigate({ to: HOME_BY_ROLE[signedIn.role] })
-  }
 
-  const isDemo = DEMO_ACCOUNTS.some((a) => a.email === user?.email)
+    await signIn({ loginHint: account.email })
+    await router.invalidate()
+    await router.navigate({ to: homeFor(account) })
+  }
 
   return (
     <label className={styles.switcher}>
       DEV user
       <select value={user?.email ?? ''} onChange={switchUser}>
         <option value="">Signed out</option>
-        {user && !isDemo && <option value={user.email}>{user.name} (registered)</option>}
         {DEMO_ACCOUNTS.map((a) => (
           <option key={a.email} value={a.email}>
-            {a.role} — {a.name}
+            {a.roles[0]} — {a.name}
           </option>
         ))}
       </select>

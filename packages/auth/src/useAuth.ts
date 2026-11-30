@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { auth } from './auth'
 
-/** The signed-in user (re-renders on login/logout) plus the auth actions */
+/** The signed-in user (re-renders on sign-in/sign-out) plus the auth actions */
 export function useAuth() {
   const user = useSyncExternalStore(auth.subscribe, auth.getUser)
 
@@ -9,8 +9,8 @@ export function useAuth() {
     user,
     isAuthenticated: user !== null,
     hasRole: auth.hasRole,
-    login: auth.login,
-    register: auth.register,
-    logout: auth.logout,
+    signIn: auth.signIn,
+    completeSignIn: auth.completeSignIn,
+    signOut: auth.signOut,
   }
 }

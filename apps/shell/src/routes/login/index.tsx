@@ -1,8 +1,8 @@
-import { useAuth } from '@smartbite/auth'
-import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { isMockAuth, useAuth } from '@smartbite/auth'
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 import { authErrorMessage, safeRedirect, validateRedirectSearch } from '../../utils/redirect'
-import { HOME_BY_ROLE } from '../../utils/guards'
+import { homeFor } from '../../utils/guards'
 import { BrandPanel } from './-components/BrandPanel'
 import { GitHubIcon, GoogleIcon, LogoMark } from './-components/icons'
 import styles from './login.module.css'
@@ -12,43 +12,49 @@ export const Route = createFileRoute('/login/')({
   beforeLoad: ({ context, search }) => {
     const user = context.auth.getUser()
     if (user) {
-      throw redirect({ href: safeRedirect(search.redirect, HOME_BY_ROLE[user.role]) })
+      throw redirect({ href: safeRedirect(search.redirect, homeFor(user)) })
     }
   },
   component: Login,
 })
 
+/*
+ * There is no password field here on purpose.
+ *
+ * Sign-in uses OpenID Connect: we send the browser to the identity provider, the password is typed
+ * on its page, and it sends back an authorization code to /auth/callback. SmartBite never handles
+ * the password, which is what makes social sign-in, MFA and passkeys possible — and what keeps the
+ * switch to Entra External ID a configuration change.
+ */
 function Login() {
-  const { login } = useAuth()
+  const { signIn } = useAuth()
   const router = useRouter()
   const { redirect: redirectTo } = Route.useSearch()
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
+  const startSignIn = async () => {
     setError(null)
     setNotice(null)
     setPending(true)
     try {
-      const user = await login({
-        email: String(form.get('email')),
-        password: String(form.get('password')),
-        remember: form.get('remember') === 'on',
-      })
-      await router.invalidate()
-      // Back to where they were going, otherwise their own area (vendor portal, rider app, ...)
-      await router.navigate({ href: safeRedirect(redirectTo, HOME_BY_ROLE[user.role]) })
+      // Redirects the browser, so nothing below runs — except in mock mode, which resolves here.
+      await signIn({ returnTo: redirectTo })
+
+      if (isMockAuth) {
+        await router.invalidate()
+        const user = router.options.context.auth.getUser()
+        await router.navigate({ href: safeRedirect(redirectTo, user ? homeFor(user) : '/') })
+      }
     } catch (err) {
       setError(authErrorMessage(err))
-    } finally {
       setPending(false)
     }
   }
 
-  // Not supported by the auth backend yet
+  // Social providers need an external identity provider configured. The local POC server has only
+  // its own accounts, so these light up when Entra External ID is in place.
   const comingSoon = (feature: string) => {
     setError(null)
     setNotice(`${feature} isn't available yet.`)
@@ -76,45 +82,23 @@ function Login() {
               </button>
             </div>
 
-            <div className={styles.divider}>or sign in with</div>
+            <div className={styles.divider}>or</div>
 
-            <form className={styles.form} onSubmit={onSubmit}>
-              <label className={styles.field}>
-                Email
-                <input name="email" type="email" autoComplete="username" required />
-              </label>
-              <label className={styles.field}>
-                Password
-                <input name="password" type="password" autoComplete="current-password" required />
-              </label>
+            {error && (
+              <p className={styles.message} role="alert">
+                {error}
+              </p>
+            )}
+            {notice && <p className={`${styles.message} ${styles.notice}`}>{notice}</p>}
 
-              <div className={styles.row}>
-                <label className={styles.remember}>
-                  <input type="checkbox" name="remember" />
-                  Remember this device
-                </label>
-                <button type="button" className={styles.linkButton} onClick={() => comingSoon('Password reset')}>
-                  Forgot Password?
-                </button>
-              </div>
-
-              {error && (
-                <p className={styles.message} role="alert">
-                  {error}
-                </p>
-              )}
-              {notice && <p className={`${styles.message} ${styles.notice}`}>{notice}</p>}
-
-              <button type="submit" className={styles.submit} disabled={pending}>
-                {pending ? 'Signing in…' : 'Sign In'}
-              </button>
-            </form>
+            <button type="button" className={styles.submit} disabled={pending} onClick={startSignIn}>
+              {pending ? 'Redirecting…' : 'Continue with email'}
+            </button>
 
             <p className={styles.footer}>
-              New to SmartBite?{' '}
-              <Link to="/register" search={{ redirect: redirectTo }}>
-                Create an account
-              </Link>
+              {isMockAuth
+                ? 'Demo mode — no password needed.'
+                : 'You will be taken to the secure SmartBite sign-in page. New here? You can create an account there.'}
             </p>
           </div>
         </section>

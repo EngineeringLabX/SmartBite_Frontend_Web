@@ -1,4 +1,4 @@
-import type { AuthStore } from '@smartbite/auth'
+import { isMockAuth, type AuthStore } from '@smartbite/auth'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
@@ -19,8 +19,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <>
       <Outlet />
-      {/* Vite replaces import.meta.env.DEV with false in production, so this is stripped from builds */}
-      {import.meta.env.DEV && <DevUserSwitcher />}
+      {/* Vite replaces import.meta.env.DEV with false in production, so this is stripped from builds.
+          Mock mode only: against a real identity provider there is no password to replay. */}
+      {import.meta.env.DEV && isMockAuth && <DevUserSwitcher />}
       {showDevtools && (
         <>
           <ReactQueryDevtools buttonPosition="bottom-left" />

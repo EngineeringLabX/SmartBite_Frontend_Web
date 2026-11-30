@@ -1,112 +1,71 @@
 import type { AuthUser } from '@smartbite/types'
-import { AuthError, type AuthClient, type LoginInput, type RegisterInput } from '../types'
+import { AuthError, type AuthClient, type SignInOptions } from '../types'
 import { SEED_USERS } from './seedUsers'
 
 /*
- * MOCK ONLY — stands in for the real backend + database until they exist.
- * Users live in this browser's localStorage, so this is NOT secure and data is per-browser.
- * Replace with an API-backed AuthClient in ../index.ts.
+ * MOCK ONLY — for working on the UI without running the backend (VITE_AUTH_MODE=mock).
+ *
+ * It does not check passwords, because the real flow never shows us one: sign-in happens on the
+ * identity provider's page. Here, "signing in" just picks a demo account and remembers it in
+ * sessionStorage. The access token is a placeholder string and will be rejected by any real API.
  */
 
-const USERS_KEY = 'smartbite.mock.users'
 const SESSION_KEY = 'smartbite.mock.session'
-const MIN_PASSWORD_LENGTH = 8
+const RETURN_TO_KEY = 'smartbite.auth.returnTo'
 
-type StoredUser = AuthUser & { passwordHash: string }
+/** Which demo account `signIn()` picks when nothing else is specified. */
+const DEFAULT_ACCOUNT = SEED_USERS[0]
 
-// Simulates network latency so loading states are visible
-const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms))
+const delay = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function hashPassword(password: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password))
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-const normalizeEmail = (email: string) => email.trim().toLowerCase()
-
-// "Remember this device" keeps the session in localStorage; otherwise it ends when the browser closes
-const readSession = () => localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY)
-
-function writeSession(userId: string, remember: boolean) {
-  clearSession()
-  const storage = remember ? localStorage : sessionStorage
-  storage.setItem(SESSION_KEY, userId)
-}
-
-function clearSession() {
-  localStorage.removeItem(SESSION_KEY)
-  sessionStorage.removeItem(SESSION_KEY)
-}
-
-const toAuthUser = ({ id, name, email, role }: StoredUser): AuthUser => ({ id, name, email, role })
+const findByEmail = (email: string) =>
+  SEED_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
 
 export class MockAuthClient implements AuthClient {
-  private async loadUsers(): Promise<StoredUser[]> {
-    const raw = localStorage.getItem(USERS_KEY)
-    const users = raw ? (JSON.parse(raw) as StoredUser[]) : []
-
-    // Add any demo account that isn't stored yet (e.g. one added to SEED_USERS later)
-    const missing = SEED_USERS.filter((seed) => !users.some((u) => u.email === normalizeEmail(seed.email)))
-    if (missing.length === 0) return users
-
-    const seeded = await Promise.all(
-      missing.map(async ({ password, ...user }) => ({
-        ...user,
-        id: crypto.randomUUID(),
-        email: normalizeEmail(user.email),
-        passwordHash: await hashPassword(password),
-      })),
-    )
-    const all = [...users, ...seeded]
-    this.saveUsers(all)
-    return all
+  async getCurrentUser(): Promise<AuthUser | null> {
+    const email = sessionStorage.getItem(SESSION_KEY)
+    return email ? findByEmail(email) ?? null : null
   }
 
-  private saveUsers(users: StoredUser[]) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users))
-  }
-
-  async getCurrentUser() {
-    const userId = readSession()
-    if (!userId) return null
-    const user = (await this.loadUsers()).find((u) => u.id === userId)
-    return user ? toAuthUser(user) : null
-  }
-
-  async login({ email, password, remember = false }: LoginInput) {
+  /**
+   * Signs in as a demo account, chosen by `loginHint`. Unlike the real client this does not
+   * redirect, so code after awaiting it does run — the callback route is unused in mock mode.
+   */
+  async signIn(options: SignInOptions = {}): Promise<void> {
     await delay()
-    const users = await this.loadUsers()
-    const user = users.find((u) => u.email === normalizeEmail(email))
-    if (!user || user.passwordHash !== (await hashPassword(password))) {
-      throw new AuthError('Invalid email or password.')
+
+    const account = options.loginHint ? findByEmail(options.loginHint) : DEFAULT_ACCOUNT
+    if (!account) {
+      throw new AuthError(`No demo account for '${options.loginHint}'.`)
     }
-    writeSession(user.id, remember)
-    return toAuthUser(user)
+
+    sessionStorage.setItem(SESSION_KEY, account.email)
+
+    if (options.returnTo) {
+      sessionStorage.setItem(RETURN_TO_KEY, options.returnTo)
+    } else {
+      sessionStorage.removeItem(RETURN_TO_KEY)
+    }
   }
 
-  async register({ name, email, password, role }: RegisterInput) {
-    await delay()
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      throw new AuthError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
+  async completeSignIn(): Promise<{ user: AuthUser; returnTo?: string }> {
+    const user = await this.getCurrentUser()
+    if (!user) {
+      throw new AuthError('Nobody is signed in.')
     }
-    const users = await this.loadUsers()
-    if (users.some((u) => u.email === normalizeEmail(email))) {
-      throw new AuthError('An account with this email already exists.')
-    }
-    const user: StoredUser = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      email: normalizeEmail(email),
-      role,
-      passwordHash: await hashPassword(password),
-    }
-    this.saveUsers([...users, user])
-    writeSession(user.id, true)
-    return toAuthUser(user)
+
+    const returnTo = sessionStorage.getItem(RETURN_TO_KEY) ?? undefined
+    sessionStorage.removeItem(RETURN_TO_KEY)
+    return { user, returnTo }
   }
 
-  async logout() {
-    await delay(150)
-    clearSession()
+  async getAccessToken(): Promise<string | null> {
+    return sessionStorage.getItem(SESSION_KEY) ? 'mock-access-token' : null
+  }
+
+  async signOut(): Promise<void> {
+    await delay(100)
+    sessionStorage.removeItem(SESSION_KEY)
+    sessionStorage.removeItem(RETURN_TO_KEY)
   }
 }

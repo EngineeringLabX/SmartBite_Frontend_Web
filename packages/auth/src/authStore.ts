@@ -1,5 +1,5 @@
 import type { AuthUser, UserRole } from '@smartbite/types'
-import type { AuthClient, LoginInput, RegisterInput } from './types'
+import type { AuthClient, SignInOptions } from './types'
 
 /**
  * Holds the signed-in user for the whole app. The router reads it in beforeLoad,
@@ -17,7 +17,9 @@ export function createAuthStore(client: AuthClient) {
   return {
     getUser: () => user,
 
-    hasRole: (...roles: UserRole[]) => user !== null && roles.includes(user.role),
+    /** True when the user holds at least one of `roles`. No roles given means "any signed-in user". */
+    hasRole: (...roles: UserRole[]) =>
+      user !== null && (roles.length === 0 || roles.some((role) => user!.roles.includes(role))),
 
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -31,20 +33,24 @@ export function createAuthStore(client: AuthClient) {
       setUser(await client.getCurrentUser())
     },
 
-    async login(input: LoginInput) {
-      const next = await client.login(input)
-      setUser(next)
-      return next
+    /** Sends the user to the identity provider. Redirects, so nothing after this runs. */
+    signIn(options?: SignInOptions) {
+      return client.signIn(options)
     },
 
-    async register(input: RegisterInput) {
-      const next = await client.register(input)
-      setUser(next)
-      return next
+    /** Finishes sign-in on the callback route. */
+    async completeSignIn() {
+      const result = await client.completeSignIn()
+      setUser(result.user)
+      return result
     },
 
-    async logout() {
-      await client.logout()
+    getAccessToken() {
+      return client.getAccessToken()
+    },
+
+    async signOut() {
+      await client.signOut()
       setUser(null)
     },
   }

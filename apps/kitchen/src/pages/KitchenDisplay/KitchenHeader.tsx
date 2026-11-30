@@ -7,7 +7,7 @@ import { NAV_ITEMS } from './data'
 const STAFF_LINE = 'Head Chef Marcus • Shift #1'
 
 export function KitchenHeader() {
-  const { user, logout } = useAuth()
+  const { user, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const name = user?.name ?? 'Demo Restaurant'
   const initials = name
@@ -17,8 +17,8 @@ export function KitchenHeader() {
     .join('')
     .toUpperCase()
 
-  const signOut = async () => {
-    await logout()
+  const onSignOut = async () => {
+    await signOut()
     // Full load so the shell's route guards send the user to sign-in
     window.location.assign('/login')
   }
@@ -81,7 +81,7 @@ export function KitchenHeader() {
                   <Icon name="storefront" size={18} />
                   Vendor portal
                 </a>
-                <button type="button" onClick={signOut}>
+                <button type="button" onClick={onSignOut}>
                   <Icon name="logout" size={18} />
                   Sign out
                 </button>
