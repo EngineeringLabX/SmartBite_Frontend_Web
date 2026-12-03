@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:entra": "vite --mode entra",
     "build": "vite build && tsc -b",
+    "build:entra": "vite build --mode entra && tsc -b",
     "typecheck": "tsc -b",
     "preview": "vite preview"
   },
